@@ -1,0 +1,81 @@
+/* Turkey Run: The Great Escape — autumn farmyard palette, chunky readable HUD. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #2b1d12; }
+body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff7e8; }
+#game-wrap { position: relative; width: 100vw; height: 100vh; }
+#scene { display: block; width: 100%; height: 100%; }
+.hidden { display: none !important; }
+
+/* ---- HUD ---- */
+#hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 14px 18px; pointer-events: none;
+  text-shadow: 0 2px 4px rgba(0,0,0,.55);
+}
+.hud-left, .hud-right { display: flex; flex-direction: column; gap: 4px; }
+.hud-right { align-items: flex-end; text-align: right; }
+.hud-stat { font-size: 26px; font-weight: 900; letter-spacing: .5px; line-height: 1.05; }
+.hud-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #ffd98a; }
+#hud-stage { font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ffe9bd; }
+#hud-speed { text-align: center; font-size: 13px; font-weight: 700; color: #ffd98a; }
+#hud-lives { font-size: 24px; color: #ff6b5e; letter-spacing: 3px; }
+#farmer-meter {
+  position: relative; width: 190px; height: 22px; margin-top: 6px;
+  background: rgba(0,0,0,.45); border: 2px solid #fff7e8; border-radius: 11px; overflow: hidden;
+}
+#farmer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #e2483d, #ff9d45); transition: width .25s; }
+#farmer-label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #fff;
+}
+#farmer-meter.danger #farmer-fill { background: linear-gradient(90deg, #c00, #ff2d2d); animation: pulse .5s infinite alternate; }
+@keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+#toast {
+  position: absolute; top: 84px; left: 50%; transform: translateX(-50%);
+  background: rgba(43,29,18,.85); border: 2px solid #ffd98a; color: #ffe9bd;
+  font-size: 20px; font-weight: 900; letter-spacing: 1px; padding: 8px 22px; border-radius: 24px;
+  pointer-events: none; text-shadow: none;
+}
+#hint {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  font-size: 13px; font-weight: 700; letter-spacing: .5px; color: rgba(255,247,232,.85);
+  text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; white-space: nowrap;
+}
+
+/* ---- Overlays ---- */
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 12, 6, .55); backdrop-filter: blur(2px);
+}
+.panel {
+  width: min(620px, 92vw); max-height: 94vh; overflow-y: auto;
+  background: linear-gradient(160deg, #4a2c14, #33200f);
+  border: 3px solid #e8a33d; border-radius: 18px; padding: 28px 34px;
+  text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.6);
+}
+.panel.bad { border-color: #e2483d; background: linear-gradient(160deg, #57201a, #33120e); }
+.panel.good { border-color: #7bc950; background: linear-gradient(160deg, #274d1f, #16290f); }
+.kicker { font-size: 13px; font-weight: 800; letter-spacing: 4px; color: #ffd98a; margin-bottom: 8px; }
+.panel h1 { font-size: 52px; line-height: .95; font-weight: 900; letter-spacing: 1px; }
+.panel h1 span { font-size: 26px; color: #ffd98a; letter-spacing: 3px; }
+.story { margin: 14px 0 18px; font-size: 16px; line-height: 1.5; color: #ffe9bd; }
+.controls-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px;
+  margin: 0 auto 20px; max-width: 480px; text-align: left; font-size: 14px;
+}
+.controls-grid div b { color: #ffd98a; margin-right: 6px; }
+.controls-grid div span { color: #ffe9bd; }
+.big-btn {
+  display: inline-block; font-family: inherit; font-size: 21px; font-weight: 900; letter-spacing: 1px;
+  color: #2b1d12; background: linear-gradient(180deg, #ffd98a, #e8a33d);
+  border: none; border-radius: 12px; padding: 14px 34px; cursor: pointer;
+  box-shadow: 0 6px 0 #9c6414, 0 10px 22px rgba(0,0,0,.45);
+}
+.big-btn:hover { filter: brightness(1.08); }
+.big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9c6414; }
+.fine { margin-top: 14px; font-size: 13px; color: #d9c49a; }
+.stats { display: flex; justify-content: center; gap: 26px; margin: 6px 0 20px; }
+.stats div { display: flex; flex-direction: column; }
+.stats span { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #ffd98a; }
+.stats b { font-size: 26px; font-weight: 900; }
