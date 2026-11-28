@@ -61,6 +61,63 @@
   }
   buildBackdrop();
 
+  // ---- sky: sun, drifting clouds, birds, rolling hills on the horizon ----
+  // The near ground plane is only 44 wide; a wider plain underneath (same
+  // green, a touch darker, just below it) carries the fields out to the
+  // horizon so the hills sit on grass instead of floating on sky.
+  var wideGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(340, 220),
+    new THREE.MeshLambertMaterial({ color: 0x6f9448 }));
+  wideGround.rotation.x = -Math.PI / 2;
+  wideGround.position.set(0, -0.15, -80);
+  scene.add(wideGround);
+
+  var sun = TurkeyModels.buildSun();
+  sun.position.set(16, 15, -55);
+  scene.add(sun);
+
+  var hills = [];
+  var hillCols = [0x5f8f3e, 0x6f9a48, 0x557f36, 0x67924a];
+  var hillSpots = [
+    [-58, -102, 26], [-30, -112, 30], [-6, -98, 22],
+    [20, -110, 28], [48, -100, 24], [72, -114, 30]
+  ];
+  hillSpots.forEach(function (h, i) {
+    var hill = TurkeyModels.buildHill(hillCols[i % hillCols.length]);
+    hill.scale.set(h[2], h[2] * 0.22, h[2] * 0.5);
+    hill.position.set(h[0], -0.5, h[1]);
+    scene.add(hill);
+    hills.push(hill);
+  });
+
+  var clouds = [];
+  for (var ci = 0; ci < 6; ci++) {
+    var cloud = TurkeyModels.buildCloud();
+    cloud.position.set(-35 + ci * 13 + Math.random() * 5, 13 + Math.random() * 7, -45 - Math.random() * 40);
+    var cs = 0.9 + Math.random() * 0.9;
+    cloud.scale.set(cs, cs, cs);
+    scene.add(cloud);
+    clouds.push({ group: cloud, speed: 0.4 + Math.random() * 0.4 });
+  }
+  var birds = [];
+  for (var bi = 0; bi < 3; bi++) {
+    var bird = TurkeyModels.buildBird();
+    bird.position.set(-25 + bi * 18, 12 + bi * 1.5, -30 - bi * 8);
+    scene.add(bird);
+    birds.push({ group: bird, speed: 1.4 + bi * 0.3, baseY: 12 + bi * 1.5, phase: bi * 2.1 });
+  }
+  function driftSky(dt, t) {
+    clouds.forEach(function (c) {
+      c.group.position.x += c.speed * dt;
+      if (c.group.position.x > 44) c.group.position.x = -44;
+    });
+    birds.forEach(function (b) {
+      b.group.position.x += b.speed * dt;
+      b.group.position.y = b.baseY + Math.sin(t * 1.4 + b.phase) * 0.7;
+      if (b.group.position.x > 44) { b.group.position.x = -44; b.baseY = 11 + Math.random() * 6; }
+    });
+  }
+
   // ---- state ----
   var state = 'title';
   var lane = 1;
@@ -243,6 +300,7 @@
     requestAnimationFrame(tick);
     var dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    driftSky(dt, now / 1000);
 
     if (state === 'playing') {
       runTime += dt;

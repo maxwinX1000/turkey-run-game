@@ -79,14 +79,33 @@ var TurkeyWorld = (function () {
   };
 
   World.prototype.spawnScenery = function () {
-    var side = Math.random() < 0.5 ? -1 : 1;
+    this.spawnSceneryOne();
+    // a third of the time, fill the other side too, so both edges of the
+    // path feel lived-in instead of one bare strip of grass
+    if (Math.random() < 0.33) this.spawnSceneryOne(true);
+  };
+
+  World.prototype.spawnSceneryOne = function (otherSide) {
+    var side = otherSide ? (this._lastScenerySide > 0 ? -1 : 1)
+      : (Math.random() < 0.5 ? -1 : 1);
+    this._lastScenerySide = side;
     var kind = Math.random();
-    var g;
-    if (kind < 0.45) g = TurkeyModels.buildTree(true);
-    else if (kind < 0.6) { g = TurkeyModels.buildBarn(); }
-    else if (kind < 0.8) g = TurkeyModels.buildHayBale();
-    else g = TurkeyModels.buildTree(false);
-    var x = side * (5.5 + Math.random() * 7);
+    var g, far = false;
+    if (kind < 0.16) g = TurkeyModels.buildTree(true);          // autumn pine
+    else if (kind < 0.26) g = TurkeyModels.buildTree(false);    // green pine
+    else if (kind < 0.38) g = TurkeyModels.buildRoundTree(Math.random() < 0.5);
+    else if (kind < 0.50) g = TurkeyModels.buildBush();
+    else if (kind < 0.60) g = TurkeyModels.buildFlowers();
+    else if (kind < 0.68) g = TurkeyModels.buildFenceRow();
+    else if (kind < 0.76) g = TurkeyModels.buildPumpkin();
+    else if (kind < 0.84) g = TurkeyModels.buildHayBale();
+    else if (kind < 0.88) { g = TurkeyModels.buildBarn(); far = true; }
+    else if (kind < 0.92) { g = TurkeyModels.buildWindmill(); far = true; }
+    else if (kind < 0.96) { g = TurkeyModels.buildSilo(); far = true; }
+    else { g = TurkeyModels.buildFarmhouse(); far = true; }
+    // big structures sit further out so they frame the field instead of
+    // crowding the path; small tufts stay close to the dirt
+    var x = side * (far ? 9.5 + Math.random() * 5 : 5.5 + Math.random() * 7);
     g.position.set(x, 0, cfg.spawnZ - Math.random() * 10);
     g.rotation.y = Math.random() * Math.PI;
     this.scene.add(g);
@@ -121,7 +140,7 @@ var TurkeyWorld = (function () {
     this.sceneryTimer -= dt;
     if (this.sceneryTimer <= 0) {
       this.spawnScenery();
-      this.sceneryTimer = 0.35 + Math.random() * 0.5;
+      this.sceneryTimer = 0.28 + Math.random() * 0.4;
     }
 
     // obstacles: move, collide, clean up

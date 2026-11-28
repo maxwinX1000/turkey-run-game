@@ -6,6 +6,15 @@ var TurkeyModels = (function () {
     var o = opts || {};
     return new THREE.MeshLambertMaterial({ color: color, flatShading: !!o.flat });
   }
+  // Unlit material that ignores fog: for the sky (sun, clouds, birds, far
+  // hills), which must stay bright and visible at any distance or stage.
+  function basic(color, opts) {
+    var o = opts || {};
+    return new THREE.MeshBasicMaterial({
+      color: color, fog: false,
+      transparent: !!o.transparent, opacity: o.opacity == null ? 1 : o.opacity
+    });
+  }
   function mesh(geo, material, x, y, z) {
     var m = new THREE.Mesh(geo, material);
     m.position.set(x || 0, y || 0, z || 0);
@@ -244,6 +253,173 @@ var TurkeyModels = (function () {
     return g;
   }
 
+  /* ---- Sky: sun, clouds, birds, far hills (all fog-proof) ---- */
+  function buildSun() {
+    var g = new THREE.Group();
+    // soft glow halo, then the bright disc, then a thin ring
+    var glow = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), basic(0xffdf66, { transparent: true, opacity: 0.25 }));
+    glow.position.z = -0.1;
+    g.add(glow);
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(1.9, 24), basic(0xffdf4d));
+    g.add(disc);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(2.05, 2.3, 24), basic(0xfff3a0, { transparent: true, opacity: 0.7 }));
+    ring.position.z = 0.05;
+    g.add(ring);
+    return g;
+  }
+
+  function buildCloud() {
+    var g = new THREE.Group();
+    var white = basic(0xffffff);
+    // a puffy cluster: one big puff, two medium, two small
+    var puffs = [
+      [0, 0, 0, 1.6], [-1.7, -0.25, 0, 1.1], [1.7, -0.2, 0, 1.2],
+      [-0.8, 0.55, 0, 1.0], [0.9, 0.5, 0, 0.95]
+    ];
+    for (var i = 0; i < puffs.length; i++) {
+      var p = puffs[i];
+      var s = new THREE.Mesh(sphere(p[3], 0xffffff, 12, 8), white);
+      s.position.set(p[0], p[1], p[2]);
+      s.scale.y = 0.62;
+      g.add(s);
+    }
+    return g;
+  }
+
+  function buildBird() {
+    var g = new THREE.Group();
+    var dark = basic(0x2a2a2a);
+    var w1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.06), dark);
+    w1.rotation.z = 0.5;
+    w1.position.set(-0.26, 0.12, 0);
+    var w2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.06), dark);
+    w2.rotation.z = -0.5;
+    w2.position.set(0.26, 0.12, 0);
+    g.add(w1); g.add(w2);
+    return g;
+  }
+
+  // A rolling hill on the horizon: a huge flattened dome, fog-proof so it
+  // reads as a distant ridge instead of washing out into the sky.
+  function buildHill(color) {
+    var h = new THREE.Mesh(sphere(1, color, 20, 12), new THREE.MeshLambertMaterial({ color: color, fog: false }));
+    h.scale.y = 0.22;
+    return h;
+  }
+
+  /* ---- More farmyard scenery (all off-path, never hazards) ---- */
+  function buildBush() {
+    var g = new THREE.Group();
+    var greens = [mat(0x3a7a2a), mat(0x4a8a3a), mat(0x5a9a3a)];
+    var blobs = [[0, 0.45, 0, 0.75], [-0.55, 0.35, 0.15, 0.5], [0.55, 0.35, -0.1, 0.55]];
+    for (var i = 0; i < blobs.length; i++) {
+      var b = blobs[i];
+      var s = mesh(sphere(b[3]), greens[i % greens.length], b[0], b[1], b[2]);
+      s.scale.y = 0.75;
+      g.add(s);
+    }
+    return g;
+  }
+
+  function buildFlowers() {
+    var g = new THREE.Group();
+    var petalColors = [0xe2483d, 0xf2c230, 0xffffff, 0xe2709e, 0xff8c42];
+    for (var i = 0; i < 5; i++) {
+      var x = -0.7 + i * 0.35 + (Math.random() - 0.5) * 0.15;
+      var z = (Math.random() - 0.5) * 0.5;
+      var stem = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 5), mat(0x3a7a2a), x, 0.25, z);
+      g.add(stem);
+      g.add(mesh(sphere(0.11), mat(petalColors[i % petalColors.length]), x, 0.55, z));
+    }
+    return g;
+  }
+
+  // A long fence run along the field edge: clearly off-path, three panels
+  // long, so it never reads as the single jumpable fence hazard on the path.
+  function buildFenceRow() {
+    var g = new THREE.Group();
+    for (var i = -1; i <= 1; i++) {
+      var f = buildFence();
+      f.position.set(0, 0, i * 2.3);
+      g.add(f);
+    }
+    return g;
+  }
+
+  function buildWindmill() {
+    var g = new THREE.Group();
+    var tower = mesh(new THREE.CylinderGeometry(0.9, 1.5, 6.5, 8), mat(0x9c8a6a), 0, 3.25, 0);
+    g.add(tower);
+    var cap = mesh(new THREE.ConeGeometry(1.25, 1.4, 8), mat(0x8a3a2a), 0, 7.1, 0);
+    g.add(cap);
+    // four blades on the front face, fixed in a jaunty X
+    var bladeMat = mat(0xe8dcc0);
+    for (var i = 0; i < 4; i++) {
+      var blade = mesh(new THREE.BoxGeometry(0.35, 2.6, 0.08), bladeMat, 0, 0, 0);
+      var holder = new THREE.Group();
+      blade.position.y = 1.5;
+      holder.add(blade);
+      holder.rotation.z = i * Math.PI / 2 + 0.35;
+      holder.position.set(0, 5.6, 1.0);
+      g.add(holder);
+    }
+    var hub = mesh(sphere(0.3), mat(0x5a3a1a), 0, 5.6, 1.05);
+    g.add(hub);
+    return g;
+  }
+
+  function buildSilo() {
+    var g = new THREE.Group();
+    var body = mesh(new THREE.CylinderGeometry(1.15, 1.15, 5, 12), mat(0xb8bcc2), 0, 2.5, 0);
+    g.add(body);
+    var dome = mesh(sphere(1.15), mat(0x9aa0a8), 0, 5, 0);
+    dome.scale.y = 0.55;
+    g.add(dome);
+    for (var i = 0; i < 3; i++) {
+      var band = mesh(new THREE.TorusGeometry(1.16, 0.05, 6, 20), mat(0x8a8f96), 0, 1.2 + i * 1.6, 0);
+      band.rotation.x = Math.PI / 2;
+      g.add(band);
+    }
+    return g;
+  }
+
+  function buildFarmhouse() {
+    var g = new THREE.Group();
+    var walls = mesh(new THREE.BoxGeometry(3.6, 2.3, 3.2), mat(0xf0ead8), 0, 1.15, 0);
+    g.add(walls);
+    var roofMat = mat(0x7a4a2a);
+    var sL = mesh(new THREE.BoxGeometry(2.3, 0.16, 3.6), roofMat, -0.95, 2.9, 0);
+    sL.rotation.z = 0.55;
+    var sR = mesh(new THREE.BoxGeometry(2.3, 0.16, 3.6), roofMat, 0.95, 2.9, 0);
+    sR.rotation.z = -0.55;
+    g.add(sL); g.add(sR);
+    var chimney = mesh(new THREE.BoxGeometry(0.4, 1.1, 0.4), mat(0x9c5a3a), 1.1, 3.4, -0.8);
+    g.add(chimney);
+    var door = mesh(new THREE.BoxGeometry(0.8, 1.5, 0.1), mat(0x6b4423), 0, 0.75, 1.62);
+    g.add(door);
+    var winMat = mat(0x3a6a9c);
+    g.add(mesh(new THREE.BoxGeometry(0.7, 0.7, 0.08), winMat, -1.15, 1.4, 1.62));
+    g.add(mesh(new THREE.BoxGeometry(0.7, 0.7, 0.08), winMat, 1.15, 1.4, 1.62));
+    return g;
+  }
+
+  // Round-canopy tree: a different silhouette from the cone pines.
+  function buildRoundTree(autumn) {
+    var g = new THREE.Group();
+    var trunk = mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.8, 7), mat(0x5a3a1a), 0, 0.9, 0);
+    g.add(trunk);
+    var colors = autumn ? [0xd96a1e, 0xc0392b, 0xe8a33d] : [0x4a8a3a, 0x5a9a3a, 0x3a7a2a];
+    var c = colors[Math.floor(Math.random() * colors.length)];
+    var canopy = mesh(sphere(1.25), mat(c), 0, 2.6, 0);
+    canopy.scale.y = 0.9;
+    g.add(canopy);
+    var canopy2 = mesh(sphere(0.85), mat(c), 0.85, 2.1, 0.2);
+    g.add(canopy2);
+    var canopy3 = mesh(sphere(0.8), mat(c), -0.8, 2.15, -0.15);
+    g.add(canopy3);
+    return g;
+  }
+
   function groundTexture(color) {
     var cv = document.createElement('canvas');
     cv.width = 256; cv.height = 256;
@@ -275,6 +451,11 @@ var TurkeyModels = (function () {
     buildTurkey: buildTurkey, buildFarmer: buildFarmer, buildOven: buildOven,
     buildKnife: buildKnife, buildHayBale: buildHayBale, buildFence: buildFence,
     buildPumpkin: buildPumpkin, buildCorn: buildCorn, buildGate: buildGate,
-    buildTree: buildTree, buildBarn: buildBarn, groundTexture: groundTexture
+    buildTree: buildTree, buildBarn: buildBarn, groundTexture: groundTexture,
+    buildSun: buildSun, buildCloud: buildCloud, buildBird: buildBird,
+    buildHill: buildHill, buildBush: buildBush, buildFlowers: buildFlowers,
+    buildFenceRow: buildFenceRow, buildWindmill: buildWindmill,
+    buildSilo: buildSilo, buildFarmhouse: buildFarmhouse,
+    buildRoundTree: buildRoundTree
   };
 })();
